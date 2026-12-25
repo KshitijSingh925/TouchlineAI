@@ -27,4 +27,7 @@ explanations.
 
 ## Development Status
 
-Phase 1 - Project Foundation
+Phase 1 - Project Foundation:
+
+
+Data acquisition and Data Exploration (Ongoing)
