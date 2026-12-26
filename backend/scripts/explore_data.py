@@ -113,6 +113,37 @@ def main():
     print(f"Total events: {len(events)}")
     print(f"Teams in lineups: {len(lineups)}")
 
+    #Counting Shots,passes,pressures and shots taken by each team
+    pass_count = 0
+    shot_count = 0
+    pressure_count = 0
+
+    for event in events:
+        if event["type"]["name"] == "Pass":
+            pass_count += 1
+        if event["type"]["name"] == "Shot":
+            shot_count += 1
+        if event["type"]["name"] == "Pressure":
+            pressure_count += 1
+
+    print(f"Total Passes: {pass_count}")
+    print(f"Total Shots: {shot_count}")
+    print(f"Total Pressures: {pressure_count}")
+
+    shots_by_team = {}
+
+    for event in events:
+        if event["type"]["name"] == "Shot":
+            team_name = event["team"]["name"]
+            if team_name not in shots_by_team:
+                shots_by_team[team_name] = 0
+            shots_by_team[team_name] += 1
+
+    print("Shots by team \n\n")
+    for team, shots in shots_by_team.items():
+        print(f"{team} shots: {shots}")
+
+
     event_counts = Counter(
         event["type"]["name"]
         for event in events
