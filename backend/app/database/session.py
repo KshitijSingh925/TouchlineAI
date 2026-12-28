@@ -8,12 +8,7 @@ from app.database.models import Base
 
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
 
-DATABASE_PATH = (
-    PROJECT_ROOT
-    / "data"
-    / "processed"
-    / "touchline.db"
-)
+DATABASE_PATH = PROJECT_ROOT / "data" / "processed" / "touchline.db"
 
 DATABASE_PATH.parent.mkdir(
     parents=True,

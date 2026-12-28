@@ -8,9 +8,7 @@ def test_database_creates_expected_tables():
 
     Base.metadata.create_all(bind=engine)
 
-    tables = set(
-        inspect(engine).get_table_names()
-    )
+    tables = set(inspect(engine).get_table_names())
 
     expected_tables = {
         "competition_seasons",

@@ -3,12 +3,10 @@ from pathlib import Path
 
 import pytest
 
-from sqlalchemy import create_engine, event, func, select
+from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import sessionmaker
 
 from app.database.models import (
-    Base,
     CompetitionSeason,
     Event,
     Match,
@@ -18,27 +16,6 @@ from app.database.models import (
 
 from app.ingestion.loader import ingest_match
 
-@pytest.fixture
-def session_factory():
-    engine = create_engine("sqlite:///:memory:")
-
-    @event.listens_for(engine, "connect")
-    def enable_foreign_keys(
-        dbapi_connection,
-        connection_record,
-    ):
-        cursor = dbapi_connection.cursor()
-        cursor.execute("PRAGMA foreign_keys=ON")
-        cursor.close()
-
-    Base.metadata.create_all(bind=engine)
-
-    factory = sessionmaker(bind=engine)
-
-    try:
-        yield factory
-    finally:
-        engine.dispose()
 
 # Mock test data
 COMPETITION_ID = 100
@@ -56,6 +33,8 @@ def write_json(path: Path, records: list) -> None:
         json.dumps(records),
         encoding="utf-8",
     )
+
+
 # Mock Fixture data
 @pytest.fixture
 def source_dir(tmp_path):
@@ -157,8 +136,7 @@ def source_dir(tmp_path):
     )
 
     write_json(
-        tmp_path
-        / f"matches/{COMPETITION_ID}/{SEASON_ID}.json",
+        tmp_path / f"matches/{COMPETITION_ID}/{SEASON_ID}.json",
         matches,
     )
 
@@ -174,7 +152,9 @@ def source_dir(tmp_path):
 
     return tmp_path
 
+
 # TEST 1: Successful Match Ingestion
+
 
 def test_ingest_match_success(
     source_dir,
@@ -206,14 +186,13 @@ def test_ingest_match_success(
         }
 
         for model, expected in expected_counts.items():
-            actual = session.scalar(
-                select(func.count())
-                .select_from(model)
-            )
+            actual = session.scalar(select(func.count()).select_from(model))
 
             assert actual == expected
 
+
 # TEST 2: Preserving the original raw event data
+
 
 def test_ingestion_preserves_raw_event_data(
     source_dir,
@@ -241,15 +220,10 @@ def test_ingestion_preserves_raw_event_data(
 
         assert shot.raw_data["location"] == [105, 40]
 
-        assert (
-            shot.raw_data["shot"]["statsbomb_xg"]
-            == pytest.approx(0.25)
-        )
+        assert shot.raw_data["shot"]["statsbomb_xg"] == pytest.approx(0.25)
 
-        assert (
-            shot.raw_data["shot"]["outcome"]["name"]
-            == "Goal"
-        )
+        assert shot.raw_data["shot"]["outcome"]["name"] == "Goal"
+
 
 # TEST 3: Handling events missing players
 def test_ingestion_handles_missing_player(
@@ -265,16 +239,14 @@ def test_ingestion_handles_missing_player(
     )
 
     with session_factory() as session:
-        event = session.scalar(
-            select(Event).where(
-                Event.event_type == "Half Start"
-            )
-        )
+        event = session.scalar(select(Event).where(Event.event_type == "Half Start"))
 
         assert event is not None
         assert event.player_id is None
 
+
 # TEST 4: Verigying Idempotency
+
 
 def test_ingestion_is_idempotent(
     source_dir,
@@ -301,31 +273,23 @@ def test_ingestion_is_idempotent(
         }
 
         for model, expected in expected_counts.items():
-            count = session.scalar(
-                select(func.count())
-                .select_from(model)
-            )
+            count = session.scalar(select(func.count()).select_from(model))
 
             assert count == expected
 
-        event_ids = session.scalars(
-            select(Event.event_id)
-        ).all()
+        event_ids = session.scalars(select(Event.event_id)).all()
 
         source_events = json.loads(
-            (
-                source_dir / f"events/{MATCH_ID}.json"
-            ).read_text(encoding="utf-8")
+            (source_dir / f"events/{MATCH_ID}.json").read_text(encoding="utf-8")
         )
 
-        expected_ids = {
-            event["id"]
-            for event in source_events
-        }
+        expected_ids = {event["id"] for event in source_events}
 
         assert set(event_ids) == expected_ids
 
+
 # TEST 5: Verifying how ingestion handles transactional rollback
+
 
 def test_ingestion_rolls_back_on_failure(
     source_dir,
@@ -339,32 +303,21 @@ def test_ingestion_rolls_back_on_failure(
         session_factory,
     )
 
-    match_path = (
-        source_dir
-        / f"matches/{COMPETITION_ID}/{SEASON_ID}.json"
-    )
+    match_path = source_dir / f"matches/{COMPETITION_ID}/{SEASON_ID}.json"
 
-    matches = json.loads(
-        match_path.read_text(encoding="utf-8")
-    )
+    matches = json.loads(match_path.read_text(encoding="utf-8"))
 
     matches[0]["home_score"] = 5
 
     write_json(match_path, matches)
 
-    events_path = (
-        source_dir / f"events/{MATCH_ID}.json"
-    )
+    events_path = source_dir / f"events/{MATCH_ID}.json"
 
-    events = json.loads(
-        events_path.read_text(encoding="utf-8")
-    )
+    events = json.loads(events_path.read_text(encoding="utf-8"))
 
     duplicate_event = events[0].copy()
 
-    duplicate_event["id"] = (
-        "00000000-0000-0000-0000-000000000004"
-    )
+    duplicate_event["id"] = "00000000-0000-0000-0000-000000000004"
 
     events.append(duplicate_event)
 
@@ -385,17 +338,18 @@ def test_ingestion_rolls_back_on_failure(
         assert match.home_score == 1
 
         event_count = session.scalar(
-            select(func.count())
-            .select_from(Event)
-            .where(Event.match_id == MATCH_ID)
+            select(func.count()).select_from(Event).where(Event.match_id == MATCH_ID)
         )
 
         assert event_count == 3
 
-        assert session.get(
-            Event,
-            duplicate_event["id"],
-        ) is None
+        assert (
+            session.get(
+                Event,
+                duplicate_event["id"],
+            )
+            is None
+        )
 
         original_shot = session.get(
             Event,
@@ -404,19 +358,17 @@ def test_ingestion_rolls_back_on_failure(
 
         assert original_shot is not None
 
+
 # TEST 6: Rejecting Invalid Team references
+
 
 def test_ingestion_rejects_invalid_team(
     source_dir,
     session_factory,
 ):
-    events_path = (
-        source_dir / f"events/{MATCH_ID}.json"
-    )
+    events_path = source_dir / f"events/{MATCH_ID}.json"
 
-    events = json.loads(
-        events_path.read_text(encoding="utf-8")
-    )
+    events = json.loads(events_path.read_text(encoding="utf-8"))
 
     events[0]["team"] = {
         "id": 999,
@@ -438,27 +390,23 @@ def test_ingestion_rejects_invalid_team(
         )
 
     with session_factory() as session:
-        match_count = session.scalar(
-            select(func.count()).select_from(Match)
-        )
+        match_count = session.scalar(select(func.count()).select_from(Match))
 
-        event_count = session.scalar(
-            select(func.count()).select_from(Event)
-        )
+        event_count = session.scalar(select(func.count()).select_from(Event))
 
         assert match_count == 0
         assert event_count == 0
 
+
 # TEST 7: Handle missing source file
+
 
 def test_ingestion_handles_missing_source_file(
     source_dir,
     session_factory,
 ):
-    
-    events_path = (
-        source_dir / f"events/{MATCH_ID}.json"
-    )
+
+    events_path = source_dir / f"events/{MATCH_ID}.json"
 
     events_path.unlink()
 
@@ -474,13 +422,9 @@ def test_ingestion_handles_missing_source_file(
 
     # Assert: no match or event records were inserted
     with session_factory() as session:
-        match_count = session.scalar(
-            select(func.count()).select_from(Match)
-        )
+        match_count = session.scalar(select(func.count()).select_from(Match))
 
-        event_count = session.scalar(
-            select(func.count()).select_from(Event)
-        )
+        event_count = session.scalar(select(func.count()).select_from(Event))
 
         assert match_count == 0
         assert event_count == 0
