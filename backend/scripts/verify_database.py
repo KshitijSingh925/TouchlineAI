@@ -13,7 +13,6 @@ from app.database.session import SessionLocal
 
 def main():
     with SessionLocal() as session:
-
         models = [
             CompetitionSeason,
             Team,
@@ -25,19 +24,13 @@ def main():
         print("Database record counts:\n")
 
         for model in models:
-            count = session.scalar(
-                select(func.count()).select_from(model)
-            )
+            count = session.scalar(select(func.count()).select_from(model))
 
-            print(
-                f"{model.__tablename__:<25} {count}"
-            )
+            print(f"{model.__tablename__:<25} {count}")
 
         print("\nMatches:")
 
-        matches = session.scalars(
-            select(Match)
-        ).all()
+        matches = session.scalars(select(Match)).all()
 
         for match in matches:
             home_team = session.get(
@@ -69,12 +62,8 @@ def main():
             .order_by(func.count(Event.event_id).desc())
         )
 
-        for event_type, count in session.execute(
-            statement
-        ):
-            print(
-                f"{event_type:<25} {count}"
-            )
+        for event_type, count in session.execute(statement):
+            print(f"{event_type:<25} {count}")
 
 
 if __name__ == "__main__":

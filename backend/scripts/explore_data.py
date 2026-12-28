@@ -3,10 +3,7 @@ from pathlib import Path
 from urllib.request import urlopen
 from collections import Counter
 
-BASE_URL = (
-    "https://raw.githubusercontent.com/"
-    "hudl/open-data/master/data"
-)
+BASE_URL = "https://raw.githubusercontent.com/hudl/open-data/master/data"
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 RAW_DATA_DIR = PROJECT_ROOT / "data" / "raw"
@@ -23,9 +20,7 @@ def load_json(relative_path: str) -> list:
     if local_path.exists():
         print(f"Using cached data: {relative_path}")
 
-        with local_path.open(
-            encoding="utf-8"
-        ) as file:
+        with local_path.open(encoding="utf-8") as file:
             return json.load(file)
 
     url = f"{BASE_URL}/{relative_path}"
@@ -45,10 +40,7 @@ def load_json(relative_path: str) -> list:
 def main():
     competitions = load_json("competitions.json")
 
-    print(
-        f"\nTotal competition-season records: "
-        f"{len(competitions)}"
-    )
+    print(f"\nTotal competition-season records: {len(competitions)}")
 
     print("\nAvailable competitions:\n")
 
@@ -63,8 +55,7 @@ def main():
     world_cup = next(
         competition
         for competition in competitions
-        if competition["competition_name"]
-        == "FIFA World Cup"
+        if competition["competition_name"] == "FIFA World Cup"
         and competition["season_name"] == "2022"
     )
 
@@ -74,9 +65,7 @@ def main():
     print(f"Competition ID: {competition_id}")
     print(f"Season ID: {season_id}")
 
-    matches = load_json(
-        f"matches/{competition_id}/{season_id}.json"
-    )
+    matches = load_json(f"matches/{competition_id}/{season_id}.json")
 
     print(f"\nTotal available matches: {len(matches)}")
 
@@ -84,36 +73,30 @@ def main():
         home_team = match["home_team"]["home_team_name"]
         away_team = match["away_team"]["away_team_name"]
 
-        print(
-            f"{match['match_id']} | "
-            f"{home_team} vs {away_team}"
-        )
+        print(f"{match['match_id']} | {home_team} vs {away_team}")
 
         final_match = next(
-        match
-        for match in matches
-        if {
-            match["home_team"]["home_team_name"],
-            match["away_team"]["away_team_name"],
-        } == {"Argentina", "France"}
-    )
+            match
+            for match in matches
+            if {
+                match["home_team"]["home_team_name"],
+                match["away_team"]["away_team_name"],
+            }
+            == {"Argentina", "France"}
+        )
 
     match_id = final_match["match_id"]
 
     print(f"\nSelected match ID: {match_id}")
 
-    events = load_json(
-        f"events/{match_id}.json"
-    )
+    events = load_json(f"events/{match_id}.json")
 
-    lineups = load_json(
-        f"lineups/{match_id}.json"
-    )
+    lineups = load_json(f"lineups/{match_id}.json")
 
     print(f"Total events: {len(events)}")
     print(f"Teams in lineups: {len(lineups)}")
 
-    #Counting Shots,passes,pressures and shots taken by each team
+    # Counting Shots,passes,pressures and shots taken by each team
     pass_count = 0
     shot_count = 0
     pressure_count = 0
@@ -143,26 +126,19 @@ def main():
     for team, shots in shots_by_team.items():
         print(f"{team} shots: {shots}")
 
-
-    event_counts = Counter(
-        event["type"]["name"]
-        for event in events
-    )
+    event_counts = Counter(event["type"]["name"] for event in events)
 
     print("\nEvent type distribution:")
 
     for event_type, count in event_counts.most_common():
         print(f"{event_type:<25} {count}")
 
-    first_shot = next(
-        event
-        for event in events
-        if event["type"]["name"] == "Shot"
-    )
+    first_shot = next(event for event in events if event["type"]["name"] == "Shot")
 
     print("\nExample shot event:")
 
     print(json.dumps(first_shot, indent=2))
-    
+
+
 if __name__ == "__main__":
     main()

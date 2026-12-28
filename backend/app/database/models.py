@@ -20,39 +20,35 @@ from sqlalchemy.orm import (
 class Base(DeclarativeBase):
     pass
 
+
 class CompetitionSeason(Base):
     __tablename__ = "competition_seasons"
 
-    competition_id: Mapped[int] = mapped_column(
-        primary_key=True
-    )
+    competition_id: Mapped[int] = mapped_column(primary_key=True)
 
-    season_id: Mapped[int] = mapped_column(
-        primary_key=True
-    )
+    season_id: Mapped[int] = mapped_column(primary_key=True)
 
     competition_name: Mapped[str]
     season_name: Mapped[str]
     country_name: Mapped[str]
     competition_gender: Mapped[str]
 
+
 class Team(Base):
     __tablename__ = "teams"
 
-    team_id: Mapped[int] = mapped_column(
-        primary_key=True
-    )
+    team_id: Mapped[int] = mapped_column(primary_key=True)
 
     team_name: Mapped[str]
+
 
 class Player(Base):
     __tablename__ = "players"
 
-    player_id: Mapped[int] = mapped_column(
-        primary_key=True
-    )
+    player_id: Mapped[int] = mapped_column(primary_key=True)
 
     player_name: Mapped[str]
+
 
 class Match(Base):
     __tablename__ = "matches"
@@ -67,28 +63,21 @@ class Match(Base):
         ),
     )
 
-    match_id: Mapped[int] = mapped_column(
-        primary_key=True
-    )
+    match_id: Mapped[int] = mapped_column(primary_key=True)
 
     competition_id: Mapped[int]
     season_id: Mapped[int]
 
-    home_team_id: Mapped[int] = mapped_column(
-        ForeignKey("teams.team_id")
-    )
+    home_team_id: Mapped[int] = mapped_column(ForeignKey("teams.team_id"))
 
-    away_team_id: Mapped[int] = mapped_column(
-        ForeignKey("teams.team_id")
-    )
+    away_team_id: Mapped[int] = mapped_column(ForeignKey("teams.team_id"))
 
     match_date: Mapped[date]
     home_score: Mapped[int]
     away_score: Mapped[int]
 
-    raw_data: Mapped[dict[str, Any]] = mapped_column(
-        JSON
-    )
+    raw_data: Mapped[dict[str, Any]] = mapped_column(JSON)
+
 
 class Event(Base):
     __tablename__ = "events"
@@ -111,17 +100,11 @@ class Event(Base):
         primary_key=True,
     )
 
-    match_id: Mapped[int] = mapped_column(
-        ForeignKey("matches.match_id")
-    )
+    match_id: Mapped[int] = mapped_column(ForeignKey("matches.match_id"))
 
-    team_id: Mapped[int | None] = mapped_column(
-        ForeignKey("teams.team_id")
-    )
+    team_id: Mapped[int | None] = mapped_column(ForeignKey("teams.team_id"))
 
-    player_id: Mapped[int | None] = mapped_column(
-        ForeignKey("players.player_id")
-    )
+    player_id: Mapped[int | None] = mapped_column(ForeignKey("players.player_id"))
 
     event_index: Mapped[int]
     event_type: Mapped[str]
@@ -130,6 +113,4 @@ class Event(Base):
     minute: Mapped[int]
     second: Mapped[int]
 
-    raw_data: Mapped[dict[str, Any]] = mapped_column(
-        JSON
-    )
+    raw_data: Mapped[dict[str, Any]] = mapped_column(JSON)

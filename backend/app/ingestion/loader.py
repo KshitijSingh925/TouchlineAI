@@ -4,23 +4,12 @@ from pathlib import Path
 
 from sqlalchemy import delete, func, insert, select
 
-from app.database.models import (
-    CompetitionSeason,
-    Event,
-    Match,
-    Player,
-    Team
-)
+from app.database.models import CompetitionSeason, Event, Match, Player, Team
 
-from app.database.session import (
-    SessionLocal,
-    init_db
-)
+from app.database.session import SessionLocal, init_db
 
-from app.ingestion.source import (
-    RAW_DATA_DIR,
-    read_json
-)
+from app.ingestion.source import RAW_DATA_DIR, read_json
+
 
 def load_match_data(
     competition_id: int,
@@ -44,9 +33,7 @@ def load_match_data(
     )
 
     if competition is None:
-        raise ValueError(
-            "Competition-season combination not found"
-        )
+        raise ValueError("Competition-season combination not found")
 
     matches = read_json(
         f"matches/{competition_id}/{season_id}.json",
@@ -54,18 +41,12 @@ def load_match_data(
     )
 
     match = next(
-        (
-            record
-            for record in matches
-            if record["match_id"] == match_id
-        ),
+        (record for record in matches if record["match_id"] == match_id),
         None,
     )
 
     if match is None:
-        raise ValueError(
-            f"Match {match_id} not found"
-        )
+        raise ValueError(f"Match {match_id} not found")
 
     events = read_json(
         f"events/{match_id}.json",
@@ -78,11 +59,10 @@ def load_match_data(
     )
 
     if not events:
-        raise ValueError(
-            f"No events found for match {match_id}"
-        )
+        raise ValueError(f"No events found for match {match_id}")
 
     return competition, match, events, lineups
+
 
 def transform_event(
     event: dict,
@@ -104,6 +84,7 @@ def transform_event(
         "raw_data": event,
     }
 
+
 def extract_players(
     lineups: list[dict],
     events: list[dict],
@@ -112,9 +93,7 @@ def extract_players(
 
     for team_lineup in lineups:
         for player in team_lineup["lineup"]:
-            players[player["player_id"]] = (
-                player["player_name"]
-            )
+            players[player["player_id"]] = player["player_name"]
 
     for event in events:
         player = event.get("player")
@@ -127,6 +106,7 @@ def extract_players(
 
     return players
 
+
 def ingest_match(
     competition_id: int,
     season_id: int,
@@ -134,21 +114,16 @@ def ingest_match(
     source_dir: Path = RAW_DATA_DIR,
     session_factory=SessionLocal,
 ) -> int:
-    competition, match, events, lineups = (
-        load_match_data(
-            competition_id,
-            season_id,
-            match_id,
-            source_dir,
-        )
+    competition, match, events, lineups = load_match_data(
+        competition_id,
+        season_id,
+        match_id,
+        source_dir,
     )
 
     players = extract_players(lineups, events)
 
-    event_rows = [
-        transform_event(event, match_id)
-        for event in events
-    ]
+    event_rows = [transform_event(event, match_id) for event in events]
 
     home_team = match["home_team"]
     away_team = match["away_team"]
@@ -159,29 +134,19 @@ def ingest_match(
     }
 
     for row in event_rows:
-        if (
-            row["team_id"] is not None
-            and row["team_id"] not in valid_team_ids
-        ):
-            raise ValueError(
-                f"Unexpected team in event {row['event_id']}"
-            )
+        if row["team_id"] is not None and row["team_id"] not in valid_team_ids:
+            raise ValueError(f"Unexpected team in event {row['event_id']}")
 
     with session_factory.begin() as session:
-
         # 1. Competition and season
         session.merge(
             CompetitionSeason(
                 competition_id=competition_id,
                 season_id=season_id,
-                competition_name=competition[
-                    "competition_name"
-                ],
+                competition_name=competition["competition_name"],
                 season_name=competition["season_name"],
                 country_name=competition["country_name"],
-                competition_gender=competition[
-                    "competition_gender"
-                ],
+                competition_gender=competition["competition_gender"],
             )
         )
 
@@ -219,9 +184,7 @@ def ingest_match(
                 season_id=season_id,
                 home_team_id=home_team["home_team_id"],
                 away_team_id=away_team["away_team_id"],
-                match_date=date.fromisoformat(
-                    match["match_date"]
-                ),
+                match_date=date.fromisoformat(match["match_date"]),
                 home_score=match["home_score"],
                 away_score=match["away_score"],
                 raw_data=match,
@@ -231,11 +194,7 @@ def ingest_match(
         session.flush()
 
         # 5. Replace the selected match's event snapshot
-        session.execute(
-            delete(Event).where(
-                Event.match_id == match_id
-            )
-        )
+        session.execute(delete(Event).where(Event.match_id == match_id))
 
         # 6. Bulk insert event records
         session.execute(
@@ -245,39 +204,26 @@ def ingest_match(
 
         # 7. Validate ingestion
         loaded_events = session.scalar(
-            select(func.count())
-            .select_from(Event)
-            .where(Event.match_id == match_id)
+            select(func.count()).select_from(Event).where(Event.match_id == match_id)
         )
 
         if loaded_events != len(events):
-            raise ValueError(
-                "Source and database event counts do not match"
-            )
+            raise ValueError("Source and database event counts do not match")
 
     return len(events)
+
+
 def get_team_event_counts(session, match_id):
     results = (
         session.query(
             Team.team_name,
             Event.event_type,
-            func.count(Event.event_id).label("event_count")
+            func.count(Event.event_id).label("event_count"),
         )
-        .join(
-            Team,
-            Event.team_id == Team.team_id
-        )
-        .filter(
-            Event.match_id == match_id
-        )
-        .group_by(
-            Team.team_name,
-            Event.event_type
-        )
-        .order_by(
-            Team.team_name,
-            Event.event_type
-        )
+        .join(Team, Event.team_id == Team.team_id)
+        .filter(Event.match_id == match_id)
+        .group_by(Team.team_name, Event.event_type)
+        .order_by(Team.team_name, Event.event_type)
         .all()
     )
 
@@ -299,10 +245,9 @@ def get_team_event_counts(session, match_id):
 
         print()
 
+
 def main() -> None:
-    parser = argparse.ArgumentParser(
-        description="Ingest a StatsBomb football match"
-    )
+    parser = argparse.ArgumentParser(description="Ingest a StatsBomb football match")
 
     parser.add_argument(
         "--competition-id",
@@ -332,18 +277,13 @@ def main() -> None:
         match_id=args.match_id,
     )
 
-    print(
-        f"Successfully ingested match {args.match_id}"
-    )
+    print(f"Successfully ingested match {args.match_id}")
 
     print(f"Events loaded: {count}")
 
     with SessionLocal() as session:
-        get_team_event_counts(
-            session=session,
-            match_id=args.match_id
-        )
+        get_team_event_counts(session=session, match_id=args.match_id)
+
 
 if __name__ == "__main__":
     main()
-
