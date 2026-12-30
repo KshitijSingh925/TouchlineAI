@@ -10,11 +10,11 @@ from app.database.repositories.events import (
     get_match_events,
 )
 
-from app.database.repositories.matches import (
-    get_match,
+from app.analytics.common import (
+    MATCH_PLAY_PERIODS,
+    calculate_percentage,
+    validate_team_match,
 )
-
-MATCH_PLAY_PERIODS = (1, 2, 3, 4)
 
 
 VALID_SHOT_OUTCOMES = frozenset(
@@ -57,16 +57,6 @@ class ShootingStats:
     shots_without_xg: int
 
     shot_event_ids: tuple[str, ...]
-
-
-def calculate_percentage(
-    numerator: int,
-    denominator: int,
-) -> float | None:
-    if denominator == 0:
-        return None
-
-    return (numerator / denominator) * 100
 
 
 def calculate_shooting_stats(
@@ -164,21 +154,11 @@ def get_team_shooting_stats(
     team_id: int,
 ) -> ShootingStats:
 
-    match = get_match(
+    validate_team_match(
         session,
         match_id,
+        team_id,
     )
-
-    if match is None:
-        raise ValueError(f"Match {match_id} not found")
-
-    participating_teams = {
-        match.home_team_id,
-        match.away_team_id,
-    }
-
-    if team_id not in participating_teams:
-        raise ValueError(f"Team {team_id} did not participate in match {match_id}")
 
     events = get_match_events(
         session,
