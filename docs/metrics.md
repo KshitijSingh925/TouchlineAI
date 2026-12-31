@@ -225,6 +225,91 @@ Original event identifiers are retained for
 progressive actions, final-third entries,
 penalty-area entries and spatially usable actions.
 
+## Defensive and Pressing Analytics
+
+Defensive statistics are calculated from StatsBomb
+event data for match-play periods 1–4.
+
+Penalty shootout events are excluded.
+
+### Pressing Metrics
+
+- Pressures: Count of recorded Pressure events.
+- High pressures: Pressure events occurring at
+  x >= 80 on the StatsBomb pitch.
+- Counterpressures: Pressure events explicitly
+  marked with counterpress=true.
+- Pressures without location: Pressure events
+  without usable pitch coordinates.
+
+High pressures and counterpressures are overlapping
+subsets of total pressures.
+
+### Tackling Metrics
+
+Tackles are Duel events with duel.type.name
+equal to Tackle.
+
+Favourable outcomes:
+
+- Won
+- Success
+- Success In Play
+- Success Out
+
+Unfavourable outcomes:
+
+- Lost In Play
+- Lost Out
+
+Missing or unrecognised outcomes are classified
+as unknown.
+
+Favourable tackle percentage:
+
+    favourable tackles / recorded tackles * 100
+
+The percentage is unavailable if no tackles exist
+or if any recorded tackle outcomes are unknown.
+
+This metric does not represent the success rate
+of all defensive challenges or guarantee that
+possession was retained.
+
+### Other Defensive Events
+
+- Interceptions: Count of Interception events.
+- Ball recoveries: Ball Recovery events not
+  explicitly marked as failed.
+- Failed recoveries: Ball Recovery events
+  marked with recovery_failure=true.
+- Clearances: Count of Clearance events.
+- Block events: Count of Block events.
+
+### Evidence
+
+Each event-count metric preserves the identifiers
+of the events supporting that calculation.
+
+Event evidence is retained in input-event order.
+
+### Limitations
+
+- Pressure counts do not measure pressure success.
+- High pressures measure location, not effectiveness.
+- Counterpressures count only flagged Pressure events,
+  not every possible counterpressing action.
+- Interception counts do not guarantee retained possession.
+- Block counts are recorded Block events and are not
+  restricted to defensive shot blocks.
+- Ball recoveries do not necessarily represent unique
+  possession wins.
+- Metrics from different event types may overlap and
+  must not be summed into a single defensive score.
+- Missing coordinates can affect high pressure counts.
+- PPDA and pressing effectiveness are not calculated
+  in this module.
+
 ## References
 
 - https://github.com/statsbomb/open-data
