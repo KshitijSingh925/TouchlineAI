@@ -152,6 +152,79 @@ The analytical result retains the original
 eligible pass event identifiers and the identifiers
 of chance-creating passes.
 
+## Ball Progression Analytics
+
+### Eligible Events
+
+- Completed Pass events.
+- Recorded Carry events.
+- Included periods: 1, 2, 3 and 4.
+- Penalty shootout events are excluded.
+- Incomplete passes and passes with unknown
+  outcomes are excluded from spatial progression.
+
+### Pitch Coordinates
+
+The StatsBomb coordinate system uses a pitch
+length of 120 units and width of 80 units.
+
+Actions with missing or out-of-bounds locations
+are excluded from spatial calculations and
+reported separately.
+
+### Progressive Actions
+
+An eligible action with an ending x-coordinate
+at least 10 units greater than its starting
+x-coordinate.
+
+This is a TouchlineAI-defined progression
+threshold, not a universal provider definition.
+
+### Final-Third Entries
+
+An eligible action starting at x < 80 and
+ending at x >= 80.
+
+Actions starting inside the final third do not
+qualify as new entries.
+
+### Penalty-Area Entries
+
+An eligible action starting outside the
+opposition penalty area and ending inside it.
+
+Penalty-area boundaries:
+
+- X: 102 to 120, inclusive.
+- Y: 18 to 62, inclusive.
+
+### Observed Forward Distance
+
+The sum of positive longitudinal displacement
+across eligible actions with usable locations.
+
+This is expressed in StatsBomb coordinate units,
+not metres.
+
+It is not net ball movement or total physical
+distance travelled.
+
+### Data Availability
+
+Progression counts describe observed qualifying
+actions. Missing spatial data or unknown pass
+outcomes may result in incomplete counts.
+
+A recorded carry does not independently establish
+successful possession retention.
+
+### Evidence and Provenance
+
+Original event identifiers are retained for
+progressive actions, final-third entries,
+penalty-area entries and spatially usable actions.
+
 ## References
 
 - https://github.com/statsbomb/open-data
