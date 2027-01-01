@@ -310,6 +310,95 @@ Event evidence is retained in input-event order.
 - PPDA and pressing effectiveness are not calculated
   in this module.
 
+
+## Individual Player Match Analytics
+
+Individual player statistics combine the existing
+shooting, passing, progression, and defensive
+analytics engines.
+
+### Scope
+
+Player analytics are scoped using:
+
+- Match ID
+- Team ID
+- Player ID
+
+Only match-play periods 1–4 are included.
+
+Penalty shootout events are excluded.
+
+### Metrics
+
+The player performance profile contains:
+
+- Shooting statistics
+- Passing statistics
+- Ball progression statistics
+- Defensive and pressing statistics
+- Observed event identifiers
+- Observed event count
+
+Existing metric definitions and analytical
+limitations remain applicable.
+
+### Calculation Strategy
+
+Player events are retrieved once through the
+repository layer and shared across the four
+analytics calculation engines.
+
+No player-specific versions of the underlying
+metric calculations are required.
+
+### Validation
+
+The requested match must exist.
+
+The requested team must have participated
+in the match.
+
+The requested player must exist.
+
+All eligible events must belong to the
+requested match, team and player.
+
+A player without observed events in the requested
+scope cannot receive a complete event-based profile.
+
+### Evidence
+
+Each player profile preserves all observed
+event identifiers.
+
+Nested analytics results preserve their
+individual supporting event identifiers.
+
+### Limitations
+
+- Observed event count is not equivalent to
+  total football actions or touches.
+- Missing player events do not establish
+  that a player did not participate.
+- Player discovery is event-based rather
+  than lineup-based.
+- Minutes played are not calculated.
+- Starting and substitute status are not inferred.
+- Per-90 statistics are not calculated.
+- Overall player ratings are not calculated.
+- Off-ball contributions not represented by
+  recorded events cannot be measured.
+
+### Inspection
+
+The individual player inspection script supports
+player discovery and player-specific match analysis.
+
+Event identifier lists are omitted from terminal
+summaries for readability but remain available
+in the original analytics objects.
+
 ## References
 
 - https://github.com/statsbomb/open-data
